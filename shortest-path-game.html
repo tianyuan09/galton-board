@@ -7,8 +7,9 @@
 <!-- Discrete Structures, Lecture 18 (Rosen 8e S10.6): played BEFORE Dijkstra's algorithm is shown.
      The game: all weights visible; a graph on which "cheapest edge first" loses.
      (Level 2, with hidden weights and counted visits, was dropped on 2026-12-07.
-      Its graph is kept as LEVELS[1] because the replay runs on it.)
-     Add #dijkstra to the address for the step-by-step replay (projector).
+      Its graph is kept as LEVELS[1] but is no longer shown.)
+     The small "Dijkstra's algorithm" button, or #dijkstra at the end of the address,
+     opens the step-by-step illustration of the algorithm on the same graph.
      One file, no libraries, no network calls. selfTest() in the console checks the answer keys. -->
 <style>
 :root{
@@ -25,6 +26,7 @@ h1{font-size:20px;margin:0;color:var(--teal);flex:1;min-width:180px}
 nav{display:flex;gap:6px}
 nav button{font:600 15px var(--sans);min-height:44px;padding:0 14px;border:1.5px solid var(--teal);border-radius:8px;background:#fff;color:var(--teal);cursor:pointer}
 nav button.on{background:var(--teal);color:#fff}
+nav button.sm{font-size:13px;min-height:36px;padding:0 10px;line-height:1.15}
 #goal{font-size:16px;line-height:1.4;margin:10px 0 4px}
 #goal b{color:var(--orange)}
 #goal h2{font-size:21px;line-height:1.25;margin:0 0 6px;color:var(--ink)}
@@ -212,7 +214,7 @@ function startLevel(i){
   buildLabels(); render();
 }
 function startReplay(){
-  L = LEVELS[1];
+  L = LEVELS[0];
   rp = { D: dijkstra(L), k: 0, S: [], lab: {}, changed: [], msg: "", rows: [] };
   visits = {};
   for (const v in L.V){ rp.lab[v] = INF; visits[v] = 0; }
@@ -230,7 +232,7 @@ function reachable(v){
   return nbrs(L, v).some(([x]) => visited(x));
 }
 function weightShown(x, y){
-  if (mode === "replay") return rp.S.includes(x) || rp.S.includes(y);
+  if (mode === "replay") return true;
   return !L.fog || done || x === cur || y === cur;
 }
 function esc(s){ return String(s).replace(/[&<>]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" }[c])); }
@@ -287,14 +289,14 @@ function render(){
   /* tabs */
   document.getElementById("tabs").innerHTML = mode === "replay"
     ? `<button data-go="play">Back to the game · 게임으로</button>`
-    : "";
+    : `<button data-go="replay" class="sm">Dijkstra's algorithm &rarr;${ko("알고리즘 보기")}</button>`;
   document.getElementById("title").innerHTML = mode === "replay"
     ? "Dijkstra's Algorithm: Replay" + ko("다익스트라 알고리즘: 다시 보기")
     : "Shortest Path Explorer" + ko("최단 경로 탐험");
   /* goal */
   document.getElementById("goal").innerHTML = mode === "replay"
-    ? "A larger graph. Each step moves the vertex with the <b>smallest label</b> into S, then updates its neighbours." +
-      ko("더 큰 그래프입니다. 매 단계마다 <b>라벨이 가장 작은</b> 정점을 S에 넣고, 그 이웃 정점들의 라벨을 갱신합니다.")
+    ? "The graph of the game. Each step moves the vertex with the <b>smallest label</b> into S, then updates its neighbours." +
+      ko("게임의 그래프입니다. 매 단계마다 <b>라벨이 가장 작은</b> 정점을 S에 넣고, 그 이웃 정점들의 라벨을 갱신합니다.")
     : L.fog
       ? "<h2>Now the lengths are hidden." + ko("이제 간선의 길이가 가려져 있습니다.") + "</h2><ol>" +
         "<li>You see only the edges at the <b>orange</b> vertex." +
@@ -483,6 +485,7 @@ document.getElementById("actions").addEventListener("click", ev => {
 document.getElementById("tabs").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.lv !== undefined) startLevel(Number(b.dataset.lv));
+  if (b.dataset.go === "replay"){ location.hash = "#dijkstra"; return; }
   if (b.dataset.go === "play"){
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* local preview */ }
     mode = "play"; startLevel(0);

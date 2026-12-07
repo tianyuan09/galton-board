@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en"><!-- bilingual: English first, Korean (lang="ko") under it -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijkstra Step by Step: Find L(z)</title>
+<!-- Discrete Structures, Lecture 18 (Rosen 8e S10.6): a worked solution to read, given AFTER the lecture.
+     Before each step the page names the vertex with the smallest known label outside S and asks the
+     reader to click it; nothing has to be worked out. Each click (or "Next step") is one iteration:
+     one vertex enters S, and the labels of its neighbours are updated, with every calculation written out.
+     "Back" undoes a step. The run stops when z enters S. "New weights" shows the solution of another problem.
+     One file, no libraries, no network calls. selfTest() in the console checks the answer key. -->
+<style>
+:root{
+  --teal:#0E7C7B; --teal-soft:#D5ECEA; --orange:#E2711D; --orange-soft:#FBE3CF;
+  --ink:#1F1E24; --ink-2:#55545D; --ink-3:#8D8C96; --line:#E0DDE2; --paper:#FFFFFF; --panel:#F6F5F3;
+  --ok:#2E8A5C;
+  --sans:"Source Sans 3","Segoe UI","Apple SD Gothic Neo",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:12px 14px 28px;background:var(--paper);min-height:100vh}
+header{border-bottom:2px solid var(--teal);padding-bottom:8px}
+h1{font-size:20px;margin:0;color:var(--teal)}
+.ko{display:block;font-size:.88em;color:var(--ink-2);font-weight:400;margin-top:2px;line-height:1.45;word-break:keep-all}
+h1 .ko{font-size:.72em;font-weight:600;color:var(--teal);margin-top:0}
+button .ko{font-size:.8em;color:inherit;font-weight:600;margin-top:0;line-height:1.2}
+#goal{font-size:16px;line-height:1.4;margin:6px 0 0}
+#goal h2{font-size:18px;line-height:1.25;margin:0;color:var(--ink)}
+#goal h2 .ko{font-size:.78em;font-weight:700;color:var(--ink-2)}
+#goal p{margin:0}
+svg{display:block;width:100%;height:auto;margin-top:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.edge{stroke:var(--teal);stroke-width:2}
+.edge.old{stroke:#C9C6CC}
+.edge.hot{stroke:var(--orange);stroke-width:3.5}
+.edge.path{stroke:var(--ok);stroke-width:5}
+.wbg{fill:#fff}
+.w{font:700 15px var(--sans);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.w.old{fill:var(--ink-3)}
+.vx circle.body{stroke:var(--teal);stroke-width:2;fill:#fff}
+.vx.inS circle.body{fill:var(--teal-soft)}
+.vx.cur circle.body{stroke:var(--orange);stroke-width:4;fill:var(--orange-soft)}
+.vx.onpath circle.body{stroke:var(--ok);stroke-width:4;fill:#E7F4EC}
+.vx text.nm{font:italic 700 18px Georgia,"Times New Roman",serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.vx text.lab{font:700 15px var(--sans);fill:var(--teal);text-anchor:middle;dominant-baseline:central}
+.vx text.lab.inf{fill:var(--ink-3);font-weight:400}
+.vx text.lab.chg{fill:var(--orange)}
+.vx text.cnt{font:700 11.5px var(--sans);fill:#fff;text-anchor:middle;dominant-baseline:central}
+.vx circle.badge{fill:var(--ink);stroke:#fff;stroke-width:1.5}
+#legend{margin:0 0 6px;font-size:13.5px;color:var(--ink-2);text-align:center}
+#legend span.b{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--ink);color:#fff;font-weight:700;font-size:12px}
+#legend span.t{background:var(--teal-soft);padding:0 6px;border-radius:4px;color:var(--ink);font-weight:700}
+#legend span.o{color:var(--orange);font-weight:700}
+#actions{display:flex;gap:8px;margin:8px 0 6px;flex-wrap:wrap}
+#actions button{flex:1 1 28%;min-height:50px;line-height:1.2;border-radius:8px;border:1.5px solid var(--teal);font:700 15px var(--sans);cursor:pointer;background:#fff;color:var(--teal);padding:0 4px}
+#actions button.main{flex:1 1 60%;min-height:58px;background:var(--teal);color:#fff;font-size:18px}
+#actions button.back{flex:1 1 28%;min-height:58px}
+#actions button:disabled{opacity:.4;cursor:default}
+#prog{font-size:13.5px;color:var(--ink-2);margin:0 0 8px}
+#bar{height:5px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden}
+#bar div{height:100%;background:var(--teal);transition:width .2s}
+#explain{min-height:150px;margin:0 0 8px;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:15.5px;line-height:1.45}
+#explain.end{background:#F1F9F4;border:2px solid var(--ok)}
+#explain .next{margin:8px 0 0;padding:8px 10px;border:2px dashed var(--orange);border-radius:8px;background:#fff}
+#explain .next p{margin:0 0 4px}
+#explain .next .do{font-weight:700;color:var(--orange);margin:0}
+#explain .cand{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border:1.5px solid var(--line);border-radius:12px;white-space:nowrap}
+#explain .cand.min{border-color:var(--orange);background:var(--orange-soft);font-weight:700}
+.vx.go{cursor:pointer}
+.vx circle.ring{stroke:var(--orange);stroke-width:2;stroke-dasharray:4 3;fill:none}
+@keyframes pulse{50%{opacity:.25}}
+.vx circle.ring{animation:pulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.vx circle.ring{animation:none}}
+#explain h3{margin:0 0 4px;font-size:17px}
+#explain h3 .ko{font-weight:600}
+#explain p{margin:0 0 6px}
+#explain .big{font-size:22px;font-weight:800;color:var(--ok)}
+#explain .q{color:var(--orange);font-weight:700}
+table.calc{border-collapse:collapse;margin:4px 0 2px;width:100%}
+table.calc td{padding:4px 4px;border-top:1px solid var(--line);font-size:15.5px;white-space:nowrap}
+table.calc td:first-child{font-weight:700}
+table.calc td.tag{text-align:right;font-size:13px;color:var(--ink-3)}
+table.calc tr.chg td{color:var(--orange);font-weight:700}
+table.calc tr.chg td.tag{color:var(--orange)}
+#lhead{font-size:16px;margin:12px 0 4px}
+#lhead .ko{font-weight:600}
+#trace{overflow-x:auto}
+table.trace{border-collapse:collapse;width:100%;margin:4px 0 2px;table-layout:fixed}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 0;text-align:center;font-size:14.5px}
+table.trace th{background:var(--panel);font-weight:700;font-size:11.5px;white-space:nowrap}
+table.trace th i,table.trace td.u{font:italic 700 13px Georgia,serif}
+table.trace td.u{font-size:15px}
+table.trace td.fin{background:var(--teal-soft)}
+table.trace td.chg{color:var(--orange);font-weight:800}
+table.trace tr.now td{border-top:2px solid var(--orange);border-bottom:2px solid var(--orange)}
+#trace p{margin:4px 0 0;font-size:13.5px;color:var(--ink-2)}
+#trace p b.t{background:var(--teal-soft);padding:0 6px;border-radius:4px;color:var(--ink)}
+#trace p b.o{color:var(--orange)}
+/* ---------- wide screens: everything on one screen, no scrolling ---------- */
+@media (min-width:900px){
+  main{max-width:1400px;padding:10px 24px 14px}
+  header{display:flex;align-items:baseline;gap:8px 28px;flex-wrap:wrap;padding-bottom:6px}
+  h1{font-size:22px}
+  h1 .ko,#goal h2 .ko{display:inline;margin-left:10px}
+  #goal{margin:0}
+  .cols{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 26px;align-items:start}
+  /* the graph takes what the window allows, so the buttons under it stay in view */
+  svg{max-height:calc(100vh - 235px);min-height:260px}
+  #legend .ko{display:none}
+  #actions{flex-wrap:nowrap;margin:6px 0}
+  #actions button,#actions button.back{flex:1 1 0;min-height:52px}
+  #actions button.main{flex:2 1 0;min-height:52px}
+  #explain{min-height:0;margin-top:8px;padding:8px 12px;font-size:15px;line-height:1.38}
+  #explain p{margin:0 0 3px}
+  #explain .ko{font-size:.82em;line-height:1.3;margin-top:0}
+  #explain h3{font-size:16px;margin:0 0 2px}
+  #explain h3 .ko,#explain .do .ko,#explain .next p:first-child .ko{display:inline;margin-left:8px}
+  #explain .big{font-size:19px}
+  #explain .cand{margin:0 4px 0 0}
+  #explain .next{margin-top:5px;padding:5px 10px}
+  #explain .next p{margin:0 0 2px}
+  table.calc td{padding:2px 4px;font-size:15px}
+  #lhead{margin:8px 0 2px;font-size:15px}
+  #lhead .ko{display:inline;margin-left:8px}
+  table.trace{margin:2px 0}
+  table.trace th,table.trace td{padding:0;font-size:13px;line-height:1.35}
+  table.trace td.u{font-size:13px}
+  #trace p{font-size:12.5px;margin-top:2px}
+  #trace p .ko{display:inline;margin-left:8px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Dijkstra's Algorithm, Step by Step<span class="ko" lang="ko">다익스트라 알고리즘: 단계별 풀이</span></h1>
+    <div id="goal"></div>
+  </header>
+  <!-- two columns on a wide screen, one under the other on a phone -->
+  <div class="cols">
+    <div class="left">
+      <svg id="g" viewBox="-26 -12 482 320" role="img" aria-label="weighted graph with ten vertices"></svg>
+      <p id="legend"></p>
+      <div id="actions"></div>
+      <div id="prog"></div>
+    </div>
+    <div class="right">
+      <section id="explain" aria-live="polite"></section>
+      <h3 id="lhead"></h3>
+      <section id="trace"></section>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+/* ---------- the graph ---------- */
+/* V: name -> [x, y, dx, dy]; (dx, dy) is where the label is written, from the centre */
+const R = 19;
+const V = {
+  a:[30,150,-R-15,0],   b:[115,40,0,-R-13],  c:[115,150,0,R+14],  d:[115,260,0,R+14],
+  e:[225,40,0,-R-13],   f:[225,150,-R-9,-R-4], g:[225,260,0,R+14],
+  h:[335,40,0,-R-13],   i:[335,260,0,R+14],  z:[410,150,R+15,0]
+};
+const NAMES = Object.keys(V), START = "a", END = "z";
+/* The first problem. Shortest distances from a:
+   a 0, b 2, c 4, d 4, e 7, g 7, f 9, i 10, h 13, z 17.  A shortest path: a, b, c, e, f, h, z. */
+const BASE = [["a","b",2],["a","c",6],["a","d",4],["b","c",2],["b","e",6],["c","e",3],["c","f",7],
+              ["d","f",8],["d","g",3],["e","f",2],["e","h",8],["f","g",3],["f","h",4],["f","i",6],
+              ["g","i",3],["h","i",5],["h","z",4],["i","z",8]];
+const INF = Infinity;
+const ko = t => `<span class="ko" lang="ko">${t}</span>`;
+const it = v => `<i>${v}</i>`;
+const show = x => x === INF ? "&infin;" : x;
+
+let E = BASE.map(e => e.slice());
+function nbrs(v){
+  const out = [];
+  for (const [x, y, w] of E){ if (x === v) out.push([y, w]); else if (y === v) out.push([x, w]); }
+  return out;
+}
+/* The whole run, as a list of frames. frames[0] is the start; frames[k] is the state
+   after step k. Among equal smallest labels the first vertex in alphabetical order is taken. */
+function build(){
+  const lab = {}, prev = {}, S = [], fr = [];
+  NAMES.forEach(v => lab[v] = INF); lab[START] = 0;
+  const snap = extra => fr.push(Object.assign({ S: S.slice(), lab: Object.assign({}, lab), prev: Object.assign({}, prev) }, extra));
+  snap({ u: null, changed: [], calcs: [], ties: [] });
+  while (!S.includes(END)){
+    const out = NAMES.filter(v => !S.includes(v)), m = Math.min(...out.map(v => lab[v]));
+    const cands = out.filter(v => lab[v] === m), u = cands[0];
+    S.push(u);
+    const calcs = [], changed = [];
+    if (u !== END) for (const [v, w] of nbrs(u)) if (!S.includes(v)){
+      const old = lab[v], via = lab[u] + w;
+      if (via < old){ lab[v] = via; prev[v] = u; changed.push(v); }
+      calcs.push({ v, w, old, via, now: lab[v] });
+    }
+    snap({ u, du: lab[u], changed, calcs, ties: cands.slice(1) });
+  }
+  return fr;
+}
+function pathOf(f){ const p = [END]; while (p[0] !== START) p.unshift(f.prev[p[0]]); return p; }
+function selfTest(){
+  const keep = E; E = BASE.map(e => e.slice());
+  const fr = build(), last = fr[fr.length - 1]; E = keep;
+  const ok = last.lab.z === 17 && pathOf(last).join("") === "abcefhz" && fr.length === 11;
+  console.assert(ok, "selfTest failed", fr);
+  return { ok, order: last.S.join("") };
+}
+/* New weights 1..9 on the same edges; keep a draw only if it is instructive:
+   a shortest path of four or more edges, and at least three labels that get corrected. */
+function newWeights(){
+  for (let t = 0; t < 300; t++){
+    E = BASE.map(([x, y]) => [x, y, 1 + Math.floor(Math.random() * 9)]);
+    const fr = build(), last = fr[fr.length - 1];
+    const fixes = fr.reduce((n, f, k) => n + f.changed.filter(v => fr[k - 1].lab[v] !== INF).length, 0);
+    if (pathOf(last).length >= 5 && fixes >= 3) return;
+  }
+}
+
+/* ---------- state ---------- */
+let frames, k = 0, timer = null, problem = 1;
+function load(){ frames = build(); k = 0; stopPlay(); render(); }
+function go(n){ k = Math.max(0, Math.min(frames.length - 1, n)); render(); }
+function stopPlay(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stopPlay(); return render(); }
+  if (k >= frames.length - 1) k = 0;
+  timer = setInterval(() => { if (k >= frames.length - 1) stopPlay(); else k += 1; render(); }, 2200);
+  go(k + 1);
+}
+
+/* ---------- drawing ---------- */
+function drawGraph(){
+  const f = frames[k], done = k === frames.length - 1, P = done ? pathOf(f) : null;
+  const onPath = (x, y) => P && P.some((p, n) => n && ((P[n - 1] === x && p === y) || (P[n - 1] === y && p === x)));
+  let s = "";
+  for (const [x, y, w] of E){
+    const [x1, y1] = V[x], [x2, y2] = V[y];
+    const both = f.S.includes(x) && f.S.includes(y);
+    const hot = !done && f.calcs.some(c => (x === f.u && y === c.v) || (y === f.u && x === c.v));
+    const cls = "edge" + (onPath(x, y) ? " path" : hot ? " hot" : both ? " old" : "");
+    s += `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    s += `<rect class="wbg" x="${mx - 11}" y="${my - 11}" width="22" height="22" rx="4"/>`;
+    s += `<text class="w${both && !hot && !onPath(x, y) ? " old" : ""}" x="${mx}" y="${my}">${w}</text>`;
+  }
+  for (const v of NAMES){
+    const [x, y, dx, dy] = V[v];
+    const inS = f.S.includes(v), n = f.S.indexOf(v) + 1;
+    const nx = !done && frames[k + 1].u === v;
+    const cls = "vx" + (inS ? " inS" : "") + (v === f.u && !done ? " cur" : "") + (nx ? " go" : "") + (P && P.includes(v) ? " onpath" : "");
+    s += `<g class="${cls}" data-v="${v}"><circle r="${R + 10}" cx="${x}" cy="${y}" fill="transparent"/>`;
+    if (nx) s += `<circle class="ring" r="${R + 6}" cx="${x}" cy="${y}"/>`;
+    s += `<circle class="body" r="${R}" cx="${x}" cy="${y}"/>`;
+    s += `<text class="nm" x="${x}" y="${y}">${v}</text>`;
+    s += `<text class="lab${f.lab[v] === INF ? " inf" : ""}${f.changed.includes(v) ? " chg" : ""}" x="${x + dx}" y="${y + dy}">${f.lab[v] === INF ? "∞" : f.lab[v]}</text>`;
+    if (inS) s += `<circle class="badge" r="9" cx="${x + 15}" cy="${y + 15}"/><text class="cnt" x="${x + 15}" y="${y + 15}">${n}</text>`;
+    s += `</g>`;
+  }
+  document.getElementById("g").innerHTML = s;
+}
+/* Which vertex is visited next, and why: the known labels outside S, the smallest marked. */
+function nextBox(){
+  const f = frames[k], nx = frames[k + 1];
+  const known = NAMES.filter(v => !f.S.includes(v) && f.lab[v] !== INF);
+  const same = nx.ties.length
+    ? ` ${nx.ties.map(it).join(", ")} ${nx.ties.length === 1 ? "has" : "have"} the same label; either may be visited first.` : "";
+  const sameKo = nx.ties.length ? ` ${nx.ties.map(it).join(", ")}의 라벨도 같습니다. 어느 쪽을 먼저 방문해도 됩니다.` : "";
+  return `<div class="next"><p><b>Which vertex is visited next?</b> The known labels outside S:` +
+    ko("<b>다음에 방문할 정점은?</b> S 밖에서 값이 알려진 라벨:") + `</p><p>` +
+    known.map(v => `<span class="cand${v === nx.u ? " min" : ""}">L(${it(v)}) = ${f.lab[v]}</span>`).join("") + `</p>` +
+    `<p>The smallest is <b>L(${it(nx.u)}) = ${nx.du}</b>.${same}` +
+    ko(`가장 작은 것은 <b>L(${it(nx.u)}) = ${nx.du}</b>입니다.${sameKo}`) + `</p>` +
+    `<p class="do">Click ${it(nx.u)} on the graph to visit it.${ko(`그래프에서 ${it(nx.u)}를 눌러 방문하세요.`)}</p></div>`;
+}
+/* What happened in this step, with every calculation written out. */
+function explain(){
+  const f = frames[k], done = k === frames.length - 1;
+  if (k === 0)
+    return `<h3>Start${ko("시작")}</h3><p><b>L(${it("a")}) = 0</b>, every other label is &infin;, and S is empty. ` +
+      `A label is the length of the shortest path from ${it("a")} found <b>so far</b>.` +
+      ko(`<b>L(${it("a")}) = 0</b>, 나머지 라벨은 모두 &infin;이고, S는 비어 있습니다. 라벨은 <b>지금까지</b> 찾은 ${it("a")}로부터의 가장 짧은 경로의 길이입니다.`) + `</p>` +
+      `<p>Each step visits one vertex and updates its neighbours.` + ko("한 단계마다 정점 하나를 방문하고 그 이웃들의 라벨을 갱신합니다.") + `</p>` + nextBox();
+  let h = `<h3>Step ${k}: visit ${it(f.u)}${ko(`${k}단계: ${it(f.u)} 방문`)}</h3>` +
+    `<p>${it(f.u)} is added to S: <b>L(${it(f.u)}) = ${f.du}</b> is now <b>final</b>.` +
+    ko(`${it(f.u)}를 S에 넣습니다. <b>L(${it(f.u)}) = ${f.du}</b>는 이제 <b>확정</b>입니다.`) + `</p>`;
+  if (done){
+    const P = pathOf(f), ws = P.slice(1).map((v, n) => nbrs(P[n]).find(([x]) => x === v)[1]);
+    return h + `<p>${it("z")} is in S, so the algorithm stops.${ko(`${it("z")}가 S에 들어갔으므로 알고리즘이 끝납니다.`)}</p>` +
+      `<p class="big">L(${it("z")}) = ${f.lab[END]}</p>` +
+      `<p>A shortest path: ${P.map(it).join(", ")}. &nbsp; ${ws.join(" + ")} = ${f.lab[END]}.` +
+      ko(`최단 경로: ${P.map(it).join(", ")} (초록색).`) + `</p>` +
+      `<p><span class="q">For the exam:</span> reproduce the table below on paper, one row per step. Then press <b>New weights</b> and try before reading.` +
+      ko("<b>시험 대비:</b> 아래 표를 종이에 한 단계씩 직접 작성해 보세요. 그다음 <b>새 문제</b>를 눌러, 풀이를 보기 전에 먼저 풀어 보세요.") + `</p>`;
+  }
+  if (!f.calcs.length)
+    return h + `<p>${it(f.u)} has no neighbour outside S, so no label changes.${ko(`${it(f.u)}에는 S 밖의 이웃이 없으므로 바뀌는 라벨이 없습니다.`)}</p>` + nextBox();
+  h += `<p>Update each neighbour ${it("v")} of ${it(f.u)} outside S: &nbsp; L(${it("v")}) := min( L(${it("v")}), L(${it(f.u)}) + w(${it(f.u)}, ${it("v")}) ).` +
+    ko(`S 밖에 있는 ${it(f.u)}의 이웃 ${it("v")}마다 라벨을 갱신합니다.`) + `</p><table class="calc">`;
+  f.calcs.forEach(c => {
+    const chg = c.via < c.old;
+    h += `<tr class="${chg ? "chg" : ""}"><td>L(${it(c.v)})</td><td>= min(${show(c.old)}, ${f.du} + ${c.w}) = ${c.now}</td>` +
+      `<td class="tag">${chg ? "changed · 변경" : "no change · 그대로"}</td></tr>`;
+  });
+  return h + `</table>` + nextBox();
+}
+function traceTable(){
+  let h = `<table class="trace"><tr><th>Step</th><th><i>u</i></th>${NAMES.map(v => `<th>L(<i>${v}</i>)</th>`).join("")}</tr>`;
+  frames.slice(0, k + 1).forEach((r, n) => {
+    h += `<tr${n === k ? ' class="now"' : ""}><td>${n}</td><td class="u">${r.u || ""}</td>` +
+      NAMES.map(v => `<td class="${r.S.includes(v) ? "fin" : ""}${r.changed.includes(v) ? " chg" : ""}">${show(r.lab[v])}</td>`).join("") + `</tr>`;
+  });
+  return h + `</table><p><b class="t">shaded</b> in S (visited, final) &nbsp; <b class="o">orange</b> changed in this step` +
+    ko("색칠된 칸: S에 들어간 정점 (확정) · 주황색: 이 단계에서 바뀐 라벨") + `</p>`;
+}
+function render(){
+  const f = frames[k], last = frames.length - 1, done = k === last;
+  drawGraph();
+  document.getElementById("goal").innerHTML =
+    `<h2>Find L(${it("z")}): the length of a shortest path from ${it("a")} to ${it("z")}.` +
+    ko(`L(${it("z")}) 구하기: ${it("a")}에서 ${it("z")}까지 최단 경로의 길이`) + `</h2>`;
+  document.getElementById("legend").innerHTML =
+    `<span class="t">shaded</span> in S (final) &nbsp; <span class="b">3</span> step in which it entered S &nbsp; <span class="o">orange</span> this step &nbsp; <span class="o">dashed ring</span> click next` +
+    ko("색칠: S에 속한 정점 (확정) · 검은 숫자: S에 들어간 단계 · 주황색: 이번 단계 · 점선: 다음에 누를 정점");
+  document.getElementById("actions").innerHTML =
+    `<button id="back" class="back"${k === 0 ? " disabled" : ""}>&larr; Back${ko("이전")}</button>` +
+    `<button id="next" class="main"${done ? " disabled" : ""}>Next step &rarr;${ko("다음 단계")}</button>` +
+    `<button id="play"${done && !timer ? "" : ""}>${timer ? "Pause" + ko("일시 정지") : "Auto play" + ko("자동 재생")}</button>` +
+    `<button id="again"${k === 0 ? " disabled" : ""}>Restart${ko("처음부터")}</button>` +
+    `<button id="fresh">New weights${ko("새 문제")}</button>`;
+  document.getElementById("prog").innerHTML =
+    `Step ${k} of ${last} &nbsp;·&nbsp; S = {${f.S.map(it).join(", ")}}` +
+    `<div id="bar"><div style="width:${100 * k / last}%"></div></div>`;
+  const ex = document.getElementById("explain");
+  ex.className = done ? "end" : ""; ex.innerHTML = explain();
+  document.getElementById("lhead").innerHTML = `Problem ${problem}: labels after each step` + ko(`문제 ${problem}: 단계별 라벨`);
+  document.getElementById("trace").innerHTML = traceTable();
+}
+
+/* ---------- events ---------- */
+document.getElementById("actions").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b || b.disabled) return;
+  if (b.id === "play") return play();
+  stopPlay();
+  if (b.id === "next") go(k + 1);
+  if (b.id === "back") go(k - 1);
+  if (b.id === "again") go(0);
+  if (b.id === "fresh"){ newWeights(); problem += 1; load(); }
+});
+document.getElementById("g").addEventListener("click", ev => {
+  const g = ev.target.closest("[data-v]");
+  if (g && k < frames.length - 1 && g.dataset.v === frames[k + 1].u){ stopPlay(); go(k + 1); }
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "ArrowRight"){ stopPlay(); go(k + 1); }
+  if (ev.key === "ArrowLeft"){ stopPlay(); go(k - 1); }
+});
+selfTest();
+load();
+</script>
+</body>
+</html>

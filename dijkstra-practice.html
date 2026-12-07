@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en"><!-- bilingual: English first, Korean (lang="ko") under it -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijkstra Practice: Find L(z)</title>
+<!-- Discrete Structures, Lecture 18 (Rosen 8e S10.6): given AFTER Dijkstra's algorithm.
+     The student runs the algorithm by hand on a ten-vertex graph:
+       1. tap the vertex to visit next (smallest label outside S);
+       2. type the new labels of its neighbours; the page checks them.
+     The trace table grows as on the slides. The run stops when z enters S.
+     "New weights" draws a fresh problem on the same graph.
+     One file, no libraries, no network calls. selfTest() in the console checks the answer key. -->
+<style>
+:root{
+  --teal:#0E7C7B; --teal-soft:#D5ECEA; --orange:#E2711D; --orange-soft:#FBE3CF;
+  --ink:#1F1E24; --ink-2:#55545D; --ink-3:#8D8C96; --line:#E0DDE2; --paper:#FFFFFF; --panel:#F6F5F3;
+  --ok:#2E8A5C; --bad:#B60005;
+  --sans:"Source Sans 3","Segoe UI","Apple SD Gothic Neo",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:12px 14px 28px;background:var(--paper);min-height:100vh}
+header{border-bottom:2px solid var(--teal);padding-bottom:8px}
+h1{font-size:20px;margin:0;color:var(--teal)}
+.ko{display:block;font-size:.88em;color:var(--ink-2);font-weight:400;margin-top:2px;line-height:1.45;word-break:keep-all}
+h1 .ko{font-size:.72em;font-weight:600;color:var(--teal);margin-top:0}
+button .ko{font-size:.8em;color:inherit;font-weight:600;margin-top:0;line-height:1.2}
+#goal{font-size:16px;line-height:1.4;margin:10px 0 4px}
+#goal h2{font-size:21px;line-height:1.25;margin:0 0 6px}
+#goal h2 .ko{font-size:.78em;font-weight:700;color:var(--ink-2)}
+#goal ol{margin:0;padding-left:22px}
+#goal li{margin-bottom:4px}
+#goal b{color:var(--orange)}
+svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.edge{stroke:var(--teal);stroke-width:2}
+.edge.old{stroke:#C9C6CC}
+.edge.hot{stroke:var(--orange);stroke-width:3.5}
+.edge.path{stroke:var(--ok);stroke-width:5}
+.wbg{fill:#fff}
+.w{font:700 15px var(--sans);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.w.old{fill:var(--ink-3)}
+.vx circle.body{stroke:var(--teal);stroke-width:2;fill:#fff}
+.vx.inS circle.body{fill:var(--teal-soft)}
+.vx.cur circle.body{stroke:var(--orange);stroke-width:4;fill:var(--orange-soft)}
+.vx.onpath circle.body{stroke:var(--ok);stroke-width:4;fill:#E7F4EC}
+.vx.go{cursor:pointer}
+.vx circle.ring{stroke:var(--orange);stroke-width:1.5;stroke-dasharray:4 3;fill:none}
+.vx text.nm{font:italic 700 18px Georgia,"Times New Roman",serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.vx text.lab{font:700 15px var(--sans);fill:var(--teal);text-anchor:middle;dominant-baseline:central}
+.vx text.lab.inf{fill:var(--ink-3);font-weight:400}
+.vx text.lab.chg{fill:var(--orange)}
+.vx text.cnt{font:700 11.5px var(--sans);fill:#fff;text-anchor:middle;dominant-baseline:central}
+.vx circle.badge{fill:var(--ink);stroke:#fff;stroke-width:1.5}
+#legend{margin:0 0 6px;font-size:13.5px;color:var(--ink-2);text-align:center}
+#legend span.b{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--ink);color:#fff;font-weight:700;font-size:12px}
+#legend span.t{background:var(--teal-soft);padding:0 6px;border-radius:4px;color:var(--ink);font-weight:700}
+#status{min-height:44px;margin:4px 0 8px;padding:8px 10px;border-radius:8px;background:var(--panel);font-size:15.5px;line-height:1.4}
+#status.warn{background:#FBE9EA}
+#status .set{display:block;margin-top:3px;color:var(--ink-2)}
+#cells{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{border:1.5px solid var(--orange);border-radius:8px;padding:6px 6px 4px;text-align:center;background:#fff}
+.cell.bad{border-color:var(--bad);background:#FBE9EA}
+.cell label{display:block;font:700 15px var(--sans);color:var(--ink-2);white-space:nowrap}
+.cell label i{font:italic 700 17px Georgia,serif;color:var(--ink)}
+.cell input{display:block;width:100%;height:42px;margin-top:2px;border:1px solid var(--line);border-radius:6px;font:700 19px var(--sans);text-align:center;color:var(--ink);background:#fff}
+.cell small{display:block;font-size:12px;color:var(--ink-2);margin-top:3px;min-height:15px;line-height:1.3}
+.cell small b{color:var(--bad)}
+#actions{display:flex;gap:8px;margin:10px 0 8px;flex-wrap:wrap}
+#actions button{flex:1 1 30%;min-height:54px;line-height:1.2;border-radius:8px;border:1.5px solid var(--teal);font:700 15px var(--sans);cursor:pointer;background:#fff;color:var(--teal);padding:0 4px}
+#actions button.main{flex:1 1 100%;background:var(--teal);color:#fff;font-size:17px}
+#actions button:disabled{opacity:.45;cursor:default}
+#lhead{font-size:16px;margin:12px 0 4px}
+#lhead .ko{font-weight:600}
+#trace{overflow-x:auto}
+table.trace{border-collapse:collapse;width:100%;margin:4px 0 2px;table-layout:fixed}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 0;text-align:center;font-size:14.5px}
+table.trace th{background:var(--panel);font-weight:700;font-size:11.5px;white-space:nowrap}
+table.trace th i,table.trace td.u{font:italic 700 13px Georgia,serif}
+table.trace td.u{font-size:15px}
+table.trace td.fin{background:var(--teal-soft)}
+table.trace td.chg{color:var(--orange);font-weight:800}
+table.trace tr.now td{border-top:2px solid var(--orange);border-bottom:2px solid var(--orange)}
+#trace p{margin:4px 0 0;font-size:13.5px;color:var(--ink-2)}
+#trace p b.t{background:var(--teal-soft);padding:0 6px;border-radius:4px;color:var(--ink)}
+#trace p b.o{color:var(--orange)}
+#result{font-size:16px;line-height:1.45;margin-top:10px}
+#result .box{border:2px solid var(--ok);border-radius:10px;padding:10px 12px;background:#F1F9F4}
+#result .big{font-size:22px;font-weight:800;color:var(--ok)}
+#result .big .ko{font-size:.75em;color:inherit;font-weight:700}
+#result .q{color:var(--orange);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Dijkstra Practice: Find <i>L</i>(<i>z</i>)<span class="ko" lang="ko">다익스트라 알고리즘 연습: <i>L</i>(<i>z</i>) 구하기</span></h1>
+  </header>
+  <div id="goal"></div>
+  <svg id="g" viewBox="-26 -12 482 320" role="img" aria-label="weighted graph with ten vertices"></svg>
+  <p id="legend"></p>
+  <p id="status" aria-live="polite"></p>
+  <section id="cells"></section>
+  <div id="actions"></div>
+  <section id="result"></section>
+  <h3 id="lhead"></h3>
+  <section id="trace"></section>
+</main>
+<script>
+"use strict";
+/* ---------- the graph ---------- */
+/* V: name -> [x, y, dx, dy]; (dx, dy) is where the label is written, from the centre */
+const R = 19;
+const V = {
+  a:[30,150,-R-15,0],   b:[115,40,0,-R-13],  c:[115,150,0,R+14],  d:[115,260,0,R+14],
+  e:[225,40,0,-R-13],   f:[225,150,-R-9,-R-4], g:[225,260,0,R+14],
+  h:[335,40,0,-R-13],   i:[335,260,0,R+14],  z:[410,150,R+15,0]
+};
+const NAMES = Object.keys(V), START = "a", END = "z";
+/* The first problem. Shortest distances from a:
+   a 0, b 2, c 4, d 4, e 7, g 7, f 9, i 10, h 13, z 17.  A shortest path: a, b, c, e, f, h, z. */
+const BASE = [["a","b",2],["a","c",6],["a","d",4],["b","c",2],["b","e",6],["c","e",3],["c","f",7],
+              ["d","f",8],["d","g",3],["e","f",2],["e","h",8],["f","g",3],["f","h",4],["f","i",6],
+              ["g","i",3],["h","i",5],["h","z",4],["i","z",8]];
+const INF = Infinity;
+const ko = t => `<span class="ko" lang="ko">${t}</span>`;
+const it = v => `<i>${v}</i>`;
+const show = x => x === INF ? "&infin;" : x;
+
+let E = BASE.map(e => e.slice());
+function nbrs(v){
+  const out = [];
+  for (const [x, y, w] of E){ if (x === v) out.push([y, w]); else if (y === v) out.push([x, w]); }
+  return out;
+}
+/* Full run, for the answer key and for choosing random weights. */
+function solve(){
+  const dist = {}, prev = {}, S = []; let twice = 0;
+  NAMES.forEach(v => dist[v] = INF); dist[START] = 0;
+  while (S.length < NAMES.length){
+    let u = null;
+    for (const v of NAMES) if (!S.includes(v) && (u === null || dist[v] < dist[u])) u = v;
+    S.push(u);
+    for (const [v, w] of nbrs(u)) if (!S.includes(v) && dist[u] + w < dist[v]){
+      if (dist[v] !== INF) twice += 1;
+      dist[v] = dist[u] + w; prev[v] = u;
+    }
+  }
+  const path = [END]; while (path[0] !== START) path.unshift(prev[path[0]]);
+  return { dist, path, twice };
+}
+function selfTest(){
+  const keep = E; E = BASE.map(e => e.slice());
+  const D = solve(); E = keep;
+  const ok = D.dist.z === 17 && D.path.join("") === "abcefhz" && D.dist.i === 10 && D.dist.h === 13;
+  console.assert(ok, "selfTest failed", D);
+  return { ok, D };
+}
+/* New weights 1..9 on the same edges; keep a draw only if it is a real exercise:
+   a shortest path of four or more edges, and at least three labels that get corrected. */
+function newWeights(){
+  for (let t = 0; t < 300; t++){
+    E = BASE.map(([x, y]) => [x, y, 1 + Math.floor(Math.random() * 9)]);
+    const D = solve();
+    if (D.path.length >= 5 && D.twice >= 3) return;
+  }
+}
+
+/* ---------- state ---------- */
+let S, lab, prev, phase, u, todo, vals, bad, tries, rows, changed, errs, hints, msg, warn, problem = 1;
+function start(){
+  S = []; lab = {}; prev = {}; rows = []; changed = []; errs = 0; hints = 0; u = null; todo = []; vals = {}; bad = {}; tries = 0;
+  NAMES.forEach(v => lab[v] = INF); lab[START] = 0;
+  phase = "pick"; warn = false;
+  msg = `Start: <b>L(${it("a")}) = 0</b>, every other label is &infin;, and S is empty. <b>Tap the vertex to visit first.</b>` +
+    ko(`시작: <b>L(${it("a")}) = 0</b>, 나머지 라벨은 모두 &infin;이고, S는 비어 있습니다. <b>처음 방문할 정점을 누르세요.</b>`);
+  render();
+}
+const minOutside = () => Math.min(...NAMES.filter(v => !S.includes(v)).map(v => lab[v]));
+const pushRow = () => rows.push({ u, lab: Object.assign({}, lab), S: S.slice(), changed: changed.slice() });
+const askPick = () => ` <b>Tap the vertex to visit next.</b>`;
+const askPickKo = () => ` <b>다음에 방문할 정점을 누르세요.</b>`;
+
+/* ---------- step 1 of an iteration: choose u ---------- */
+function pick(v){
+  if (phase !== "pick" || S.includes(v)) return;
+  const m = minOutside();
+  if (lab[v] === INF){
+    errs += 1; warn = true;
+    msg = `L(${it(v)}) = &infin;: no path to ${it(v)} has been found yet. Visit the <b>smallest</b> label outside S.` +
+      ko(`L(${it(v)}) = &infin;: 아직 ${it(v)}까지 가는 경로를 찾지 못했습니다. S 밖에서 라벨이 <b>가장 작은</b> 정점을 방문하세요.`);
+    return render();
+  }
+  if (lab[v] > m){
+    errs += 1; warn = true;
+    msg = `L(${it(v)}) = ${lab[v]} is not the smallest label outside S. A smaller label is still waiting.` +
+      ko(`L(${it(v)}) = ${lab[v]}은(는) S 밖에서 가장 작은 라벨이 아닙니다. 더 작은 라벨이 남아 있습니다.`);
+    return render();
+  }
+  visit(v);
+}
+function visit(v){
+  warn = false; S.push(v); u = v; changed = [];
+  if (v === END){ pushRow(); phase = "done"; msg = ""; return render(); }
+  todo = nbrs(v).filter(([x]) => !S.includes(x));
+  if (!todo.length){
+    pushRow(); phase = "pick";
+    msg = `${it(v)} is now in S; L(${it(v)}) = ${lab[v]} is final. It has no neighbour outside S, so no label changes.` + askPick() +
+      ko(`${it(v)}이(가) S에 들어갔습니다. L(${it(v)}) = ${lab[v]}로 확정됩니다. S 밖의 이웃이 없어 바뀌는 라벨이 없습니다.` + askPickKo());
+    return render();
+  }
+  phase = "update"; vals = {}; bad = {}; tries = 0;
+  todo.forEach(([x]) => { vals[x] = lab[x] === INF ? "" : String(lab[x]); });
+  msg = `${it(v)} is now in S; L(${it(v)}) = <b>${lab[v]}</b> is final. <b>Update its neighbours</b> outside S: ` +
+    `L(${it("v")}) := min( L(${it("v")}), ${lab[v]} + w(${it(v)}, ${it("v")}) ). Leave a label as it is if it does not get smaller.` +
+    ko(`${it(v)}이(가) S에 들어갔습니다. L(${it(v)}) = <b>${lab[v]}</b>로 확정됩니다. S 밖에 있는 <b>이웃의 라벨을 갱신하세요</b>. 더 작아지지 않는 라벨은 그대로 둡니다.`);
+  render();
+}
+
+/* ---------- step 2 of an iteration: update the neighbours of u ---------- */
+const target = (x, w) => Math.min(lab[x], lab[u] + w);
+function applyUpdate(){
+  changed = [];
+  todo.forEach(([x, w]) => { if (lab[u] + w < lab[x]){ lab[x] = lab[u] + w; prev[x] = u; changed.push(x); } });
+  pushRow(); phase = "pick"; warn = false;
+  const list = changed.map(x => `L(${it(x)}) = <b>${lab[x]}</b>`).join(", ");
+  msg = (changed.length ? `Correct. Changed: ${list}.` : `Correct: no label gets smaller.`) + askPick() +
+    ko((changed.length ? `맞습니다. 바뀐 라벨: ${list}.` : `맞습니다. 더 작아지는 라벨이 없습니다.`) + askPickKo());
+  todo = []; render();
+}
+function check(){
+  if (phase !== "update") return;
+  bad = {}; let n = 0;
+  todo.forEach(([x, w]) => {
+    const t = String(vals[x] || "").trim();
+    if (t === "" || Number(t) !== target(x, w)){ bad[x] = true; n += 1; }
+  });
+  if (!n) return applyUpdate();
+  errs += 1; tries += 1; warn = true;
+  msg = `<b>${n}</b> label${n === 1 ? " is" : "s are"} not right yet (red). Compare the old label with L(${it(u)}) + the weight of the edge.` +
+    ko(`빨간색 라벨 <b>${n}</b>개가 아직 맞지 않습니다. 원래 라벨과 L(${it(u)}) + 간선의 가중치를 비교하세요.`);
+  render();
+}
+/* The page does the current step: counted, and shown in the result. */
+function showStep(){
+  if (phase === "done") return;
+  hints += 1;
+  if (phase === "pick"){
+    const m = minOutside(); visit(NAMES.find(v => !S.includes(v) && lab[v] === m));
+  } else applyUpdate();
+}
+
+/* ---------- drawing ---------- */
+function drawGraph(){
+  const D = phase === "done" ? pathNow() : null;
+  const onPath = (x, y) => D && D.some((p, k) => k && ((D[k - 1] === x && p === y) || (D[k - 1] === y && p === x)));
+  let s = "";
+  for (const [x, y, w] of E){
+    const [x1, y1] = V[x], [x2, y2] = V[y];
+    const hot = phase === "update" && (x === u || y === u) && !(S.includes(x) && S.includes(y));
+    const old = S.includes(x) && S.includes(y);
+    const cls = "edge" + (onPath(x, y) ? " path" : hot ? " hot" : old ? " old" : "");
+    s += `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    s += `<rect class="wbg" x="${mx - 11}" y="${my - 11}" width="22" height="22" rx="4"/>`;
+    s += `<text class="w${old && !onPath(x, y) ? " old" : ""}" x="${mx}" y="${my}">${w}</text>`;
+  }
+  for (const v of NAMES){
+    const [x, y, dx, dy] = V[v];
+    const inS = S.includes(v), k = S.indexOf(v) + 1;
+    const go = phase === "pick" && !inS;
+    const ring = phase === "update" && todo.some(([t]) => t === v);
+    const cls = "vx" + (inS ? " inS" : "") + (v === u && phase !== "done" ? " cur" : "") + (go ? " go" : "") + (D && D.includes(v) ? " onpath" : "");
+    s += `<g class="${cls}" data-v="${v}">`;
+    s += `<circle r="${R + 10}" cx="${x}" cy="${y}" fill="transparent"/>`;
+    if (ring) s += `<circle class="ring" r="${R + 5}" cx="${x}" cy="${y}"/>`;
+    s += `<circle class="body" r="${R}" cx="${x}" cy="${y}"/>`;
+    s += `<text class="nm" x="${x}" y="${y}">${v}</text>`;
+    s += `<text class="lab${lab[v] === INF ? " inf" : ""}${changed.includes(v) ? " chg" : ""}" x="${x + dx}" y="${y + dy}">${lab[v] === INF ? "∞" : lab[v]}</text>`;
+    if (inS) s += `<circle class="badge" r="9" cx="${x + 15}" cy="${y + 15}"/><text class="cnt" x="${x + 15}" y="${y + 15}">${k}</text>`;
+    s += `</g>`;
+  }
+  document.getElementById("g").innerHTML = s;
+}
+function pathNow(){
+  const p = [END]; while (p[0] !== START) p.unshift(prev[p[0]]);
+  return p;
+}
+function drawCells(){
+  const box = document.getElementById("cells");
+  if (phase !== "update"){ box.innerHTML = ""; return; }
+  box.innerHTML = todo.map(([x, w]) =>
+    `<div class="cell${bad[x] ? " bad" : ""}"><label for="in-${x}">L(${it(x)})</label>` +
+    `<input id="in-${x}" data-v="${x}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="&infin;" value="${vals[x]}"` +
+    ` aria-label="new label of ${x}">` +
+    `<small>now ${show(lab[x])} · ${it(u)}&ndash;${it(x)} = ${w}` +
+    (bad[x] && tries >= 2 ? `<br><b>min(${show(lab[x])}, ${lab[u]} + ${w})</b>` : "") + `</small></div>`).join("");
+}
+function traceTable(){
+  let h = `<table class="trace"><tr><th>Step</th><th><i>u</i></th>${NAMES.map(v => `<th>L(<i>${v}</i>)</th>`).join("")}</tr>`;
+  h += `<tr${rows.length ? "" : ' class="now"'}><td>0</td><td></td>${NAMES.map(v => `<td>${v === START ? 0 : "&infin;"}</td>`).join("")}</tr>`;
+  rows.forEach((r, k) => {
+    h += `<tr${k === rows.length - 1 ? ' class="now"' : ""}><td>${k + 1}</td><td class="u">${r.u}</td>` +
+      NAMES.map(v => `<td class="${r.S.includes(v) ? "fin" : ""}${r.changed.includes(v) ? " chg" : ""}">${show(r.lab[v])}</td>`).join("") + `</tr>`;
+  });
+  return h + `</table><p><b class="t">shaded</b> in S (visited, final) &nbsp; <b class="o">orange</b> changed in this step` +
+    ko("색칠된 칸: S에 들어간 정점 (확정) · 주황색: 이 단계에서 바뀐 라벨") + `</p>`;
+}
+function render(){
+  drawGraph(); drawCells();
+  document.getElementById("goal").innerHTML =
+    `<h2>Find the length of a shortest path from ${it("a")} to ${it("z")}.` + ko(`${it("a")}에서 ${it("z")}까지 최단 경로의 길이를 구하세요.`) + `</h2><ol>` +
+    `<li><b>Visit one.</b> Tap the vertex outside S with the smallest label.` + ko("<b>하나를 방문.</b> S 밖에서 라벨이 가장 작은 정점을 누릅니다.") + `</li>` +
+    `<li><b>Update many.</b> Type the new labels of its neighbours, then check.` + ko("<b>여러 개를 갱신.</b> 그 이웃들의 새 라벨을 입력하고 확인합니다.") + `</li>` +
+    `<li><b>Repeat</b> until ${it("z")} is in S.` + ko(`${it("z")}가 S에 들어갈 때까지 <b>반복</b>합니다.`) + `</li></ol>`;
+  document.getElementById("legend").innerHTML =
+    `<span class="b">3</span> the step in which the vertex entered S &nbsp; <span class="t">shaded</span> in S` +
+    ko("검은 숫자: 그 정점이 S에 들어간 단계 · 색칠: S에 속한 정점");
+  const st = document.getElementById("status");
+  st.className = warn ? "warn" : "";
+  st.innerHTML = phase === "done"
+    ? `${it("z")} is in S: the algorithm stops.` + ko(`${it("z")}가 S에 들어갔으므로 알고리즘이 끝납니다.`)
+    : msg + `<span class="set">S = {${S.map(it).join(", ")}}${S.length ? "" : " (empty · 공집합)"}</span>`;
+  const act = document.getElementById("actions");
+  act.innerHTML =
+    (phase === "update" ? `<button id="check" class="main">Check the labels${ko("라벨 확인")}</button>` : "") +
+    `<button id="hint"${phase === "done" ? " disabled" : ""}>Show this step${ko("이 단계 보기")}</button>` +
+    `<button id="again">Start over${ko("처음부터")}</button>` +
+    `<button id="fresh">New weights${ko("새 문제")}</button>`;
+  document.getElementById("lhead").innerHTML = `Problem ${problem}: labels after each step` + ko(`문제 ${problem}: 단계별 라벨`);
+  document.getElementById("trace").innerHTML = traceTable();
+  const r = document.getElementById("result");
+  if (phase !== "done"){ r.innerHTML = ""; return; }
+  const p = pathNow(), ws = p.slice(1).map((v, k) => nbrs(p[k]).find(([x]) => x === v)[1]);
+  r.innerHTML = `<div class="box"><div class="big">L(${it("z")}) = ${lab[END]}${ko(`최단 경로의 길이: ${lab[END]}`)}</div>` +
+    `A shortest path: ${p.map(it).join(", ")}. &nbsp; ${ws.join(" + ")} = ${lab[END]}.<br>` +
+    `${rows.length} steps, ${errs} mistake${errs === 1 ? "" : "s"}, "Show this step" used ${hints} time${hints === 1 ? "" : "s"}.` +
+    ko(`최단 경로: ${p.map(it).join(", ")}. 단계 ${rows.length}개, 실수 ${errs}번, "이 단계 보기" ${hints}번 사용.`) +
+    `<p style="margin:8px 0 0"><span class="q">On the exam there is no page to check you.</span> Press <b>New weights</b>, ` +
+    `and write the table on paper first: one row per step, with ${it("u")} and every label.` +
+    ko(`<b>시험에서는 확인해 주는 페이지가 없습니다.</b> <b>새 문제</b>를 누르고, 먼저 종이에 표를 작성해 보세요. 단계마다 한 줄씩, ${it("u")}와 모든 라벨을 적습니다.`) + `</p></div>`;
+}
+
+/* ---------- events ---------- */
+document.getElementById("g").addEventListener("click", ev => {
+  const g = ev.target.closest("[data-v]"); if (!g) return;
+  if (phase === "pick") pick(g.dataset.v);
+  else if (phase === "update"){ const inp = document.getElementById("in-" + g.dataset.v); if (inp) inp.focus(); }
+});
+document.getElementById("cells").addEventListener("input", ev => {
+  const v = ev.target.dataset.v; if (!v) return;
+  ev.target.value = ev.target.value.replace(/[^0-9]/g, "");
+  vals[v] = ev.target.value;
+});
+document.getElementById("cells").addEventListener("keydown", ev => { if (ev.key === "Enter") check(); });
+document.getElementById("actions").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b || b.disabled) return;
+  if (b.id === "check") check();
+  if (b.id === "hint") showStep();
+  if (b.id === "again") start();
+  if (b.id === "fresh"){ newWeights(); problem += 1; start(); }
+});
+selfTest();
+start();
+</script>
+</body>
+</html>

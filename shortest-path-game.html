@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en"><!-- bilingual: English first, Korean (lang="ko") under it -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortest Path Explorer</title>
+<!-- Discrete Structures, Lecture 18 (Rosen 8e S10.6): played BEFORE Dijkstra's algorithm is shown.
+     Level 1: all weights visible; a graph on which "cheapest edge first" loses.
+     Level 2: a weight is visible only while you stand on one of its endpoints;
+              every arrival at a vertex is counted.
+     Add #dijkstra to the address for the step-by-step replay (projector).
+     One file, no libraries, no network calls. selfTest() in the console checks the answer keys. -->
+<style>
+:root{
+  --teal:#0E7C7B; --teal-soft:#D5ECEA; --orange:#E2711D; --orange-soft:#FBE3CF;
+  --ink:#1F1E24; --ink-2:#55545D; --ink-3:#8D8C96; --line:#E0DDE2; --paper:#FFFFFF; --panel:#F6F5F3;
+  --ok:#2E8A5C; --bad:#B60005;
+  --sans:"Source Sans 3","Segoe UI","Apple SD Gothic Neo",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:12px 14px 28px;background:var(--paper);min-height:100vh}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--teal);padding-bottom:8px}
+h1{font-size:20px;margin:0;color:var(--teal);flex:1;min-width:180px}
+nav{display:flex;gap:6px}
+nav button{font:600 15px var(--sans);min-height:44px;padding:0 14px;border:1.5px solid var(--teal);border-radius:8px;background:#fff;color:var(--teal);cursor:pointer}
+nav button.on{background:var(--teal);color:#fff}
+#goal{font-size:16px;line-height:1.4;margin:10px 0 4px}
+#goal b{color:var(--orange)}
+#goal h2{font-size:21px;line-height:1.25;margin:0 0 6px;color:var(--ink)}
+#goal p{margin:0 0 6px}
+#goal ol{margin:0;padding-left:22px}
+#goal li{margin-bottom:4px}
+#goal .eg{border-left:4px solid var(--teal);background:var(--teal-soft);padding:6px 10px;border-radius:0 8px 8px 0}
+#legend{margin:0 0 6px;font-size:14px;color:var(--ink-2);text-align:center}
+#legend span:not(.ko){display:inline-block;padding:0 8px;border-radius:9px;background:var(--ink);color:#fff;font-weight:700;font-size:12.5px}
+.ko{display:block;font-size:.88em;color:var(--ink-2);font-weight:400;margin-top:2px;line-height:1.45;word-break:keep-all}
+h1 .ko{font-size:.72em;font-weight:600;color:var(--teal);margin-top:0}
+#goal h2 .ko{font-size:.78em;font-weight:700;color:var(--ink-2)}
+button .ko{font-size:.8em;color:inherit;font-weight:600;margin-top:0;line-height:1.2}
+#result .big .ko{font-size:.75em;color:inherit;font-weight:700}
+#result .q .ko{color:inherit}
+#lhead .ko{font-weight:600}
+#lhead{font-size:16px;margin:10px 0 6px;color:var(--ink)}
+.vx text.lab.todo{fill:var(--orange)}
+svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.edge{stroke:var(--teal);stroke-width:2}
+.edge.dim{stroke:#C9C6CC}
+.edge.hot{stroke:var(--orange);stroke-width:3.5}
+.wbg{fill:#fff}
+.w{font:700 15px var(--sans);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.w.q{fill:var(--ink-3);font-weight:400}
+.w.old{fill:var(--ink-3)}
+.vx circle.body{stroke:var(--teal);stroke-width:2}
+.vx.cur circle.body{stroke:var(--orange);stroke-width:4}
+.vx.far{opacity:.38}
+.vx.go{cursor:pointer}
+.vx.go circle.ring{stroke:var(--orange);stroke-width:1.5;stroke-dasharray:4 3;fill:none}
+.vx text.nm{font:italic 700 18px Georgia,"Times New Roman",serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.vx text.lab{font:700 15px var(--sans);fill:var(--teal);text-anchor:middle;dominant-baseline:central}
+.vx text.cnt{font:700 12.5px var(--sans);fill:#fff;text-anchor:middle;dominant-baseline:central}
+.vx rect.badge{fill:var(--ink);stroke:#fff;stroke-width:1.5}
+#status{min-height:44px;margin:4px 0 8px;padding:8px 10px;border-radius:8px;background:var(--panel);font-size:15px;line-height:1.35}
+#labels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{border:1.5px solid var(--line);border-radius:8px;padding:6px 6px 4px;text-align:center;background:#fff}
+.cell.ok{border-color:var(--ok);background:#E7F4EC}
+.cell.bad{border-color:var(--bad);background:#FBE9EA}
+.cell.new{border-color:var(--orange);background:var(--orange-soft)}
+.cell.inS{border-color:var(--teal);background:var(--teal-soft)}
+.cell label{display:block;font:700 15px var(--sans);color:var(--ink-2);white-space:nowrap}
+.cell label i{font:italic 700 17px Georgia,serif;color:var(--ink)}
+.cell input,.cell output{display:block;width:100%;height:40px;margin-top:2px;border:1px solid var(--line);border-radius:6px;font:700 18px var(--sans);text-align:center;color:var(--ink);background:#fff;line-height:38px}
+.cell input:disabled{background:var(--panel);color:var(--ink-2)}
+.cell small{display:block;font-size:11.5px;white-space:nowrap;color:var(--ink-3);margin-top:2px;min-height:15px}
+#actions{display:flex;gap:8px;margin:12px 0 8px}
+#actions button{flex:1;min-height:56px;line-height:1.2;border-radius:8px;border:1.5px solid var(--teal);font:700 17px var(--sans);cursor:pointer;background:var(--teal);color:#fff}
+#actions button.alt{background:#fff;color:var(--teal);flex:0 0 27%;font-size:15px;padding:0 4px}
+#actions button:disabled{opacity:.45;cursor:default}
+#result{font-size:16px;line-height:1.45}
+#result .box{border:2px solid var(--ok);border-radius:10px;padding:10px 12px;background:#F1F9F4}
+#result .big{font-size:22px;font-weight:800;color:var(--ok)}
+#result .q{color:var(--orange);font-weight:700}
+table.tally{border-collapse:collapse;margin:6px 0;width:100%}
+table.tally td,table.tally th{border:1px solid var(--line);padding:4px 0;text-align:center;font-size:15px}
+table.tally th{font:italic 700 15px Georgia,serif;background:var(--panel)}
+/* replay: the Next step button sits above the table, so the table can grow below it */
+body.replay main{display:flex;flex-direction:column}
+body.replay #lhead,body.replay #labels,body.replay #trace,body.replay #result{order:2}
+body.replay #actions{margin:4px 0 6px}
+#trace{overflow-x:auto}
+table.trace{border-collapse:collapse;width:100%;margin:4px 0 2px}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 2px;text-align:center;font-size:16px;min-width:30px}
+table.trace th{background:var(--panel);font-weight:700;font-size:14px}
+table.trace th i,table.trace td.u{font:italic 700 16px Georgia,serif}
+table.trace td.fin{background:var(--teal-soft)}
+table.trace td.chg{color:var(--orange);font-weight:800}
+table.trace tr.now td{border-top:2px solid var(--orange);border-bottom:2px solid var(--orange)}
+#trace p{margin:4px 0 0;font-size:13.5px;color:var(--ink-2)}
+#trace p b.t{background:var(--teal-soft);padding:0 6px;border-radius:4px;color:var(--ink)}
+#trace p b.o{color:var(--orange)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Shortest Path Explorer</h1>
+    <nav id="tabs"></nav>
+  </header>
+  <div id="goal"></div>
+  <svg id="g" viewBox="-24 -4 450 294" role="img" aria-label="weighted graph"></svg>
+  <p id="legend"></p>
+  <p id="status" aria-live="polite"></p>
+  <h3 id="lhead"></h3>
+  <section id="labels"></section>
+  <section id="trace"></section>
+  <div id="actions"></div>
+  <section id="result"></section>
+</main>
+<script>
+"use strict";
+/* ---------- the two graphs ---------- */
+/* V: name -> [x, y, where the label is written (n, s, e, w)] */
+const LEVELS = [
+  { name: "Level 1", fog: false, end: "z",
+    V: { a:[45,135,"w"], b:[165,50,"n"], c:[165,220,"s"], d:[280,220,"s"], z:[355,135,"e"] },
+    E: [["a","b",1],["a","c",4],["b","c",4],["b","d",7],["c","d",1],["d","z",2],["b","z",9]],
+    key: { a:0, b:1, c:4, d:5, z:7 }, given: { a:"0", b:"1" } },
+  { name: "Level 2", fog: true, end: "z",
+    V: { a:[35,135,"w"], b:[120,45,"n"], c:[120,225,"s"], d:[215,45,"n"], e:[215,140,"w"],
+         f:[215,235,"s"], g:[305,85,"n"], z:[368,165,"e"] },
+    E: [["a","b",5],["a","c",3],["b","c",1],["b","d",4],["b","e",7],["c","f",10],
+        ["d","e",2],["e","f",2],["d","g",7],["e","g",3],["f","z",6],["g","z",2]],
+    key: { a:0, c:3, b:4, d:8, e:10, f:12, g:13, z:15 }, given: { a:"0" } }
+];
+const R = 21;                        /* vertex radius in SVG units */
+const INF = Infinity;
+/* The Korean line under an English one. */
+const ko = t => `<span class="ko" lang="ko">${t}</span>`;
+
+/* ---------- graph helpers ---------- */
+function nbrs(L, v){
+  const out = [];
+  for (const [x, y, w] of L.E){ if (x === v) out.push([y, w]); else if (y === v) out.push([x, w]); }
+  return out;
+}
+/* Dijkstra with a full log: one entry per vertex added to S. */
+function dijkstra(L){
+  const dist = {}, prev = {}, S = [], log = [];
+  for (const v in L.V) dist[v] = INF;
+  dist.a = 0;
+  while (S.length < Object.keys(L.V).length){
+    let u = null;
+    for (const v in L.V) if (!S.includes(v) && (u === null || dist[v] < dist[u])) u = v;
+    S.push(u);
+    const upd = [];
+    for (const [v, w] of nbrs(L, u)){
+      if (!S.includes(v) && dist[u] + w < dist[v]){ upd.push([v, dist[v], dist[u] + w]); dist[v] = dist[u] + w; prev[v] = u; }
+    }
+    log.push({ u, du: dist[u], upd });
+  }
+  return { dist, prev, order: S, log };
+}
+/* "Always take the cheapest edge to a vertex not yet used", from a until z. */
+function greedyWalk(L){
+  let v = "a", total = 0; const used = ["a"];
+  while (v !== L.end){
+    const opts = nbrs(L, v).filter(([x]) => !used.includes(x)).sort((p, q) => p[1] - q[1]);
+    if (!opts.length) return INF;
+    v = opts[0][0]; total += opts[0][1]; used.push(v);
+  }
+  return total;
+}
+/* Cheapest among the paths with the fewest edges, from a to z. */
+function fewestEdges(L){
+  let layer = { a: 0 }; const seen = new Set(["a"]);
+  for (;;){
+    if (L.end in layer) return layer[L.end];
+    const next = {};
+    for (const v in layer) for (const [x, w] of nbrs(L, v))
+      if (!seen.has(x)) next[x] = Math.min(next[x] === undefined ? INF : next[x], layer[v] + w);
+    Object.keys(next).forEach(x => seen.add(x));
+    if (!Object.keys(next).length) return INF;
+    layer = next;
+  }
+}
+function selfTest(){
+  const out = [];
+  LEVELS.forEach(L => {
+    const D = dijkstra(L);
+    const keyOk = Object.keys(L.V).every(v => D.dist[v] === L.key[v]);
+    const vals = Object.values(D.dist);
+    out.push({ level: L.name, keyOk, distinct: new Set(vals).size === vals.length,
+               order: D.order.join(""), shortest: D.dist[L.end], greedy: greedyWalk(L), fewestEdges: fewestEdges(L) });
+  });
+  const ok = out.every(r => r.keyOk && r.distinct) && out[0].greedy > out[0].shortest && out[0].fewestEdges > out[0].shortest;
+  console.assert(ok, "selfTest failed", out);
+  return { ok, out };
+}
+
+/* ---------- state ---------- */
+let mode = "play";                   /* "play" or "replay" */
+let li = 0, L = LEVELS[0];
+let cur, visits, labels, verdict, checks, done;
+let trail, undos;                   /* Level 2: vertices walked from, for Undo */
+let rp;                              /* replay state */
+
+function startLevel(i){
+  li = i; L = LEVELS[i];
+  cur = "a"; visits = {}; labels = {}; verdict = {}; checks = 0; done = false; trail = []; undos = 0;
+  for (const v in L.V){ visits[v] = 0; labels[v] = ""; }
+  Object.assign(labels, L.given); if (L.fog) visits.a = 1;
+  buildLabels(); render();
+}
+function startReplay(){
+  L = LEVELS[1];
+  rp = { D: dijkstra(L), k: 0, S: [], lab: {}, changed: [], msg: "", rows: [] };
+  visits = {};
+  for (const v in L.V){ rp.lab[v] = INF; visits[v] = 0; }
+  rp.lab.a = 0; cur = null;
+  rp.msg = "Start: <b>L(a) = 0</b>, every other label is &infin;, and S is empty." +
+    ko("시작: <b>L(a) = 0</b>, 나머지 라벨은 모두 &infin;이고, S는 비어 있습니다.");
+  buildLabels(); render();
+}
+
+/* ---------- drawing ---------- */
+const heat = n => n <= 0 ? "#FFFFFF" : n === 1 ? "#D5ECEA" : n === 2 ? "#F7E3A1" : n === 3 ? "#F5B971" : "#EC8A6B";
+const visited = v => visits[v] > 0;
+function reachable(v){
+  if (mode !== "play" || !L.fog || done || v === cur) return false;
+  return nbrs(L, v).some(([x]) => visited(x));
+}
+function weightShown(x, y){
+  if (mode === "replay") return rp.S.includes(x) || rp.S.includes(y);
+  return !L.fog || done || x === cur || y === cur;
+}
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" }[c])); }
+
+function drawGraph(){
+  let s = "";
+  for (const [x, y, w] of L.E){
+    const [x1, y1] = L.V[x], [x2, y2] = L.V[y];
+    const atCur = cur && (x === cur || y === cur);
+    const show = weightShown(x, y);
+    const cls = "edge" + (L.fog && !done && mode === "play" && !atCur ? " dim" : "") + (mode === "replay" && atCur ? " hot" : "");
+    s += `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    s += `<rect class="wbg" x="${mx - 12}" y="${my - 11}" width="24" height="22" rx="4"/>`;
+    s += `<text class="w${show ? (mode === "replay" && !atCur ? " old" : "") : " q"}" x="${mx}" y="${my}">${show ? w : "?"}</text>`;
+  }
+  for (const v in L.V){
+    const [x, y, side] = L.V[v];
+    const go = reachable(v);
+    const far = mode === "play" && L.fog && !done && !go && v !== cur && !visited(v);
+    const cls = "vx" + (v === cur ? " cur" : "") + (go ? " go" : "") + (far ? " far" : "");
+    const lab = mode === "replay" ? (rp.lab[v] === INF ? "∞" : rp.lab[v]) : labels[v];
+    const off = { n:[0,-R-13], s:[0,R+14], e:[R+15,0], w:[-R-15,0] }[side];
+    s += `<g class="${cls}" data-v="${v}">`;
+    s += `<circle r="${R + 9}" cx="${x}" cy="${y}" fill="transparent"/>`;
+    if (go) s += `<circle class="ring" r="${R + 5}" cx="${x}" cy="${y}"/>`;
+    s += `<circle class="body" r="${R}" cx="${x}" cy="${y}" fill="${heat(visits[v])}"/>`;
+    s += `<text class="nm" x="${x}" y="${y}">${v}</text>`;
+    s += `<text class="lab${lab === "" ? " todo" : ""}" x="${x + off[0]}" y="${y + off[1]}">${lab === "" ? "?" : esc(lab)}</text>`;
+    if ((L.fog || mode === "replay") && visits[v] > 0)
+    {
+      /* the visit tag: "2 visits", on the side away from the distance label */
+      const n = visits[v], txt = n + (n === 1 ? " visit" : " visits"), bw = n === 1 ? 46 : 52;
+      const by = side === "s" ? y - R - 4 : y + R + 4;
+      s += `<rect class="badge" x="${x - bw / 2}" y="${by - 9}" width="${bw}" height="18" rx="9"/><text class="cnt" x="${x}" y="${by}">${txt}</text>`;
+    }
+    s += `</g>`;
+  }
+  document.getElementById("g").innerHTML = s;
+}
+
+function buildLabels(){
+  const box = document.getElementById("labels");
+  box.innerHTML = Object.keys(L.V).map(v => mode === "replay"
+    ? `<div class="cell" data-c="${v}"><label>L(<i>${v}</i>)</label><output></output><small></small></div>`
+    : `<div class="cell" data-c="${v}"><label for="in-${v}"><i>a</i> &rarr; <i>${v}</i></label>` +
+      `<input id="in-${v}" data-v="${v}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"` +
+      ` aria-label="distance from a to ${v}" placeholder="?" value="${labels[v]}"${v in L.given ? " disabled" : ""}><small></small></div>`
+  ).join("");
+}
+
+function render(){
+  drawGraph();
+  /* tabs */
+  document.getElementById("tabs").innerHTML = mode === "replay"
+    ? `<button data-go="play">Back to the game · 게임으로</button>`
+    : LEVELS.map((x, i) => `<button data-lv="${i}" class="${i === li ? "on" : ""}">${x.name} · ${i + 1}단계</button>`).join("");
+  document.getElementById("title").innerHTML = mode === "replay"
+    ? "Dijkstra's Algorithm: Replay" + ko("다익스트라 알고리즘: 다시 보기")
+    : "Shortest Path Explorer" + ko("최단 경로 탐험");
+  /* goal */
+  document.getElementById("goal").innerHTML = mode === "replay"
+    ? "The Level 2 graph again. Each step moves the vertex with the <b>smallest label</b> into S, then updates its neighbours." +
+      ko("2단계의 그래프입니다. 매 단계마다 <b>라벨이 가장 작은</b> 정점을 S에 넣고, 그 이웃 정점들의 라벨을 갱신합니다.")
+    : L.fog
+      ? "<h2>Now the lengths are hidden." + ko("이제 간선의 길이가 가려져 있습니다.") + "</h2><ol>" +
+        "<li>You see only the edges at the <b>orange</b> vertex." +
+          ko("<b>주황색</b> 정점에 닿은 간선의 길이만 보입니다.") + "</li>" +
+        "<li>Tap a <b>dashed</b> vertex to move. <b>Write distances in the boxes as you go.</b>" +
+          ko("<b>점선</b> 정점을 눌러 이동하고, <b>거리를 칸에 적어 두세요</b>.") + "</li>" +
+        "<li>Fill all 8 boxes with <b>as few visits as you can</b>." +
+          ko("8칸을 모두 채우되 <b>방문 횟수를 최대한 줄이세요</b>.") + "</li></ol>"
+      : "<h2>How far is each vertex from <i>a</i>?" + ko("<i>a</i>에서 각 정점까지의 거리는 얼마일까요?") + "</h2>" +
+        "<p>The number on an edge is its length. The <b>distance</b> from <i>a</i> to a vertex is the length of the <b>shortest route</b> between them." +
+          ko("간선 위의 수는 그 간선의 길이입니다. <i>a</i>에서 어떤 정점까지의 <b>거리</b>는 두 정점을 잇는 <b>가장 짧은 경로</b>의 길이입니다.") + "</p>" +
+        "<p class='eg'>Example: the shortest route from <i>a</i> to <i>b</i> is the edge of length 1, so <i>b</i> gets <b>1</b>. Now find <i>c</i>, <i>d</i> and <i>z</i>." +
+          ko("예: <i>a</i>에서 <i>b</i>까지 가장 짧은 경로는 길이 1인 간선이므로 <i>b</i>의 값은 <b>1</b>입니다. 이제 <i>c</i>, <i>d</i>, <i>z</i>를 구해 보세요.") + "</p>";
+  document.body.classList.toggle("replay", mode === "replay");
+  document.getElementById("trace").innerHTML = mode === "replay" ? traceTable() : "";
+  document.getElementById("labels").style.display = mode === "replay" ? "none" : "";
+  document.getElementById("lhead").innerHTML = mode === "replay"
+    ? "Labels after each step" + ko("단계별 라벨")
+    : "Shortest distance from <i>a</i> to each vertex" + ko("<i>a</i>에서 각 정점까지의 최단 거리");
+  /* label cells */
+  document.querySelectorAll("#labels .cell").forEach(c => {
+    const v = c.dataset.c;
+    c.className = "cell";
+    const small = c.querySelector("small");
+    if (mode === "replay"){
+      c.querySelector("output").textContent = rp.lab[v] === INF ? "∞" : rp.lab[v];
+      if (rp.S.includes(v)) c.classList.add("inS");
+      if (rp.changed.includes(v)) c.classList.add("new");
+      small.textContent = rp.S.includes(v) ? "in S · 확정" : "";
+    } else {
+      if (verdict[v] === true) c.classList.add("ok");
+      if (verdict[v] === false) c.classList.add("bad");
+      small.textContent = L.fog ? "visits 방문: " + visits[v] : (v === "a" ? "start 시작" : v in L.given ? "example 예" : "");
+      c.querySelector("input").disabled = v in L.given || done;
+    }
+  });
+  document.getElementById("legend").innerHTML = (L.fog || mode === "replay")
+    ? "<span>2 visits</span> = how many times " + (mode === "replay" ? "the algorithm has" : "you have") + " arrived at that vertex" +
+      ko("= 그 정점에 도착한 횟수 (방문 횟수)")
+    : "";
+  /* status line */
+  const st = document.getElementById("status");
+  if (mode === "replay") st.innerHTML = rp.msg;
+  else if (done) st.innerHTML = "All distances are correct." + ko("모든 거리가 맞습니다.");
+  else if (L.fog) st.innerHTML = `You are on <b><i>${cur}</i></b> and can see: ` +
+      nbrs(L, cur).map(([x, w]) => `<i>${cur}</i>&ndash;<i>${x}</i> = <b>${w}</b>`).join(", ") +
+      `. Update your boxes, then tap a dashed vertex. Visits so far: <b>${totalVisits()}</b>.` +
+      ko(`지금 <b><i>${cur}</i></b>에 있습니다. 위에 적힌 길이들이 보입니다. 칸을 고친 뒤 점선 테두리 정점을 누르세요. 지금까지 방문: <b>${totalVisits()}</b>회.`);
+  else st.innerHTML = "Tap a box below and type the distance. The <b style='color:var(--orange)'>?</b> next to a vertex shows a box that is still empty." +
+    ko("아래 칸을 눌러 거리를 입력하세요. 정점 옆의 <b style='color:var(--orange)'>?</b>는 아직 비어 있는 칸을 뜻합니다.");
+  /* buttons */
+  const act = document.getElementById("actions");
+  if (mode === "replay"){
+    const end = rp.k >= rp.D.log.length;
+    act.innerHTML = `<button id="step"${end ? " disabled" : ""}>Next step${ko("다음 단계")}</button><button id="again" class="alt">Restart${ko("처음부터")}</button>`;
+  } else {
+    act.innerHTML = `<button id="check"${done ? " disabled" : ""}>Check my distances${checks ? " (" + checks + ")" : ""}${ko("거리 확인")}</button>` +
+      (L.fog ? `<button id="undo" class="alt"${done || !trail.length ? " disabled" : ""}>Undo move${ko("되돌리기")}</button>` : "") +
+      `<button id="again" class="alt">Start over${ko("처음부터")}</button>`;
+  }
+  renderResult();
+}
+/* The replay's table, as on the slides: one row per step, one column per label. */
+function traceTable(){
+  const vs = Object.keys(L.V), inf = x => x === INF ? "&infin;" : x;
+  let h = `<table class="trace"><tr><th>Step</th><th><i>u</i></th>${vs.map(v => `<th>L(<i>${v}</i>)</th>`).join("")}</tr>`;
+  h += `<tr${rp.rows.length ? "" : ' class="now"'}><td>0</td><td></td>${vs.map(v => `<td>${v === "a" ? 0 : "&infin;"}</td>`).join("")}</tr>`;
+  rp.rows.forEach((r, i) => {
+    h += `<tr${i === rp.rows.length - 1 ? ' class="now"' : ""}><td>${i + 1}</td><td class="u">${r.u}</td>` +
+      vs.map(v => `<td class="${r.S.includes(v) ? "fin" : ""}${r.changed.includes(v) ? " chg" : ""}">${inf(r.lab[v])}</td>`).join("") + `</tr>`;
+  });
+  return h + `</table><p><b class="t">shaded</b> in S (visited, final) &nbsp; <b class="o">orange</b> changed in this step` +
+    ko("색칠된 칸: S에 들어간 정점 (확정) · 주황색: 이 단계에서 바뀐 라벨") + `</p>`;
+}
+const totalVisits = () => Object.values(visits).reduce((p, q) => p + q, 0);
+function tally(){
+  const vs = Object.keys(L.V);
+  return `<table class="tally"><tr>${vs.map(v => `<th>${v}</th>`).join("")}<th style="font-style:normal">total</th></tr>` +
+         `<tr>${vs.map(v => `<td style="background:${heat(visits[v])}">${visits[v]}</td>`).join("")}<td><b>${totalVisits()}</b></td></tr></table>`;
+}
+function renderResult(){
+  const r = document.getElementById("result");
+  if (mode === "replay"){
+    r.innerHTML = rp.k >= rp.D.log.length
+      ? `<div class="box"><div class="big">Done: ${rp.S.length} vertices, ${totalVisits()} visits.${ko(`끝: 정점 ${rp.S.length}개, 방문 ${totalVisits()}회.`)}</div>Visits per vertex · 정점별 방문 횟수:${tally()}` +
+        `Order: ${rp.S.map(v => `<i>${v}</i>`).join(", ")}. Each label became final at the moment its vertex entered S.${ko("각 라벨은 그 정점이 S에 들어가는 순간 확정됩니다.")}</div>`
+      : "";
+    return;
+  }
+  if (!done){ r.innerHTML = ""; return; }
+  if (!L.fog){
+    r.innerHTML = `<div class="box"><div class="big">Correct, in ${checks} check${checks === 1 ? "" : "s"}.${ko(`정답입니다 (확인 ${checks}번).`)}</div>` +
+      `The shortest path from <i>a</i> to <i>z</i> has length ${L.key.z}. ` +
+      `<span class="q">Does "always take the cheapest edge" find it? Does "use the fewest edges"?</span><br>Now try Level 2.` +
+      ko(`<i>a</i>에서 <i>z</i>까지 최단 경로의 길이는 ${L.key.z}입니다. "항상 가장 짧은 간선을 고르기"로 이 경로를 찾을 수 있을까요? "간선을 가장 적게 쓰기"로는요? 이제 2단계를 해 보세요.`) + `</div>`;
+  } else {
+    const n = Object.keys(L.V).length;
+    const most = Object.keys(L.V).sort((p, q) => visits[q] - visits[p])[0];
+    r.innerHTML = `<div class="box"><div class="big">Correct: ${totalVisits()} visits, ${checks} check${checks === 1 ? "" : "s"}${undos ? ", " + undos + " undo" + (undos === 1 ? "" : "s") : ""}.` +
+      ko(`정답입니다: 방문 ${totalVisits()}회, 확인 ${checks}번${undos ? ", 되돌리기 " + undos + "번" : ""}.`) + `</div>` +
+      `Your visits per vertex · 정점별 방문 횟수:${tally()}` +
+      (visits[most] > 1
+        ? `You were at <i>${most}</i> most often (${visits[most]} times). ` +
+          `<span class="q">There are ${n} vertices. Could you do it with one visit to each? What would you have to write down, and in which order would you go?</span>` +
+          ko(`가장 자주 간 정점은 <i>${most}</i>입니다 (${visits[most]}회). 정점은 ${n}개입니다. 각 정점을 한 번씩만 방문해서 풀 수 있을까요? 무엇을 적어 두어야 하고, 어떤 순서로 가야 할까요?`)
+        : `No vertex was visited twice. <span class="q">In which order did you go, and how did you know a label was final?</span>` +
+          ko("두 번 방문한 정점이 없습니다. 어떤 순서로 갔나요? 적어 둔 값이 더 작아지지 않는다는 것을 어떻게 알았나요?")) +
+      `</div>`;
+  }
+}
+
+/* ---------- actions ---------- */
+function moveTo(v){
+  if (!reachable(v)) return;
+  trail.push(cur); cur = v; visits[v] += 1; render();
+}
+/* Take back the last move: return to the previous vertex and uncount the arrival. */
+function undoMove(){
+  if (done || !trail.length) return;
+  visits[cur] -= 1; cur = trail.pop(); undos += 1; render();
+}
+function check(){
+  if (done) return;
+  const empty = Object.keys(L.V).filter(v => String(labels[v]).trim() === "");
+  if (empty.length){
+    document.getElementById("status").innerHTML = `Fill in every box first. Still empty: ${empty.map(v => `<i>${v}</i>`).join(", ")}. A guess is fine: you can change it later.` +
+      ko(`먼저 모든 칸을 채우세요. 비어 있는 칸: ${empty.map(v => `<i>${v}</i>`).join(", ")}. 추측이어도 괜찮습니다. 나중에 고칠 수 있습니다.`);
+    return;
+  }
+  checks += 1;
+  let all = true;
+  for (const v in L.V){
+    const t = String(labels[v]).trim();
+    verdict[v] = t !== "" && Number(t) === L.key[v];
+    if (!verdict[v]) all = false;
+  }
+  const n = Object.values(verdict).filter(x => !x).length;
+  /* Level 2 says only HOW MANY boxes are wrong, never which: no guess-and-check. */
+  if (L.fog && !all) verdict = {};
+  done = all; render();
+  if (!all && L.fog){
+    const N = Object.keys(L.V).length;
+    document.getElementById("status").innerHTML = `<b>${n}</b> of ${N} boxes ${n === 1 ? "is" : "are"} not the shortest distance yet. This level does not say which.` +
+      ko(`${N}칸 중 <b>${n}</b>칸이 아직 최단 거리가 아닙니다. 어느 칸인지는 알려 주지 않습니다.`);
+  } else if (!all){
+    document.getElementById("status").innerHTML = `<b>${n}</b> box${n === 1 ? " is" : "es are"} not the shortest distance yet (red). Is there a shorter route?` +
+      ko(`빨간색 칸 <b>${n}</b>개는 아직 최단 거리가 아닙니다. 더 짧은 경로가 있을까요?`);
+  }
+}
+function replayStep(){
+  if (rp.k >= rp.D.log.length) return;
+  const { u, du, upd } = rp.D.log[rp.k];
+  rp.S.push(u); cur = u; visits[u] += 1; rp.changed = upd.map(x => x[0]);
+  upd.forEach(([v, , now]) => { rp.lab[v] = now; });
+  const show = x => x === INF ? "&infin;" : x;
+  rp.msg = `Step ${rp.k + 1}. <b><i>${u}</i></b> has the smallest label outside S, <b>${du}</b>: add it to S. ` +
+    (upd.length ? "Update " + upd.map(([v, old, now]) => `<i>${v}</i>: ${show(old)} &rarr; <b>${now}</b>`).join(", ") + "."
+                : "No label gets smaller.") +
+    ko(`${rp.k + 1}단계. S 밖에서 라벨이 가장 작은 정점은 <b><i>${u}</i></b> (<b>${du}</b>)입니다. S에 넣습니다. ` +
+       (upd.length ? "갱신: " + upd.map(([v, old, now]) => `<i>${v}</i>: ${show(old)} &rarr; <b>${now}</b>`).join(", ") + "."
+                   : "더 작아지는 라벨이 없습니다."));
+  rp.rows.push({ u, lab: Object.assign({}, rp.lab), S: rp.S.slice(), changed: rp.changed.slice() });
+  rp.k += 1; render();
+}
+
+document.getElementById("g").addEventListener("click", ev => {
+  const g = ev.target.closest("[data-v]"); if (!g || mode !== "play") return;
+  const v = g.dataset.v;
+  if (L.fog) moveTo(v);
+  else { const inp = document.getElementById("in-" + v); if (inp && !inp.disabled) inp.focus(); }
+});
+document.getElementById("labels").addEventListener("input", ev => {
+  const v = ev.target.dataset.v; if (!v) return;
+  ev.target.value = ev.target.value.replace(/[^0-9]/g, "");
+  labels[v] = ev.target.value; delete verdict[v];
+  ev.target.closest(".cell").className = "cell";
+  drawGraph();
+});
+document.getElementById("actions").addEventListener("click", ev => {
+  const btn = ev.target.closest("button"); const id = btn ? btn.id : "";
+  if (id === "check") check();
+  if (id === "step") replayStep();
+  if (id === "undo") undoMove();
+  if (id === "again"){ if (mode === "replay") startReplay(); else startLevel(li); }
+});
+document.getElementById("tabs").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.lv !== undefined) startLevel(Number(b.dataset.lv));
+  if (b.dataset.go === "play"){
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* local preview */ }
+    mode = "play"; startLevel(0);
+  }
+});
+function route(){
+  if (location.hash === "#dijkstra"){ mode = "replay"; startReplay(); }
+  else { mode = "play"; startLevel(0); }
+}
+window.addEventListener("hashchange", route);
+selfTest();
+route();
+</script>
+</body>
+</html>

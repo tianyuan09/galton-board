@@ -26,6 +26,8 @@ h1{font-size:20px;margin:0;color:var(--teal)}
 h1 .ko{font-size:.72em;font-weight:600;color:var(--teal);margin-top:0}
 button .ko{font-size:.8em;color:inherit;font-weight:600;margin-top:0;line-height:1.2}
 #goal{font-size:16px;line-height:1.4;margin:6px 0 0}
+#exam{margin:8px 0 0;padding:7px 12px;border:2px solid var(--orange);border-left-width:8px;border-radius:8px;background:var(--orange-soft);font-size:15px;line-height:1.4}
+#exam b:first-child{color:var(--orange)}
 #goal h2{font-size:18px;line-height:1.25;margin:0;color:var(--ink)}
 #goal h2 .ko{font-size:.78em;font-weight:700;color:var(--ink-2)}
 #goal p{margin:0}
@@ -45,6 +47,12 @@ svg{display:block;width:100%;height:auto;margin-top:6px;touch-action:manipulatio
 .vx text.lab{font:700 15px var(--sans);fill:var(--teal);text-anchor:middle;dominant-baseline:central}
 .vx text.lab.inf{fill:var(--ink-3);font-weight:400}
 .vx text.lab.chg{fill:var(--orange)}
+/* the answer box next to each vertex, as on the exam sheet: it holds L(v) */
+.vx rect.lbox{fill:#fff;stroke:var(--ink-3);stroke-width:1.5}
+.vx.inS rect.lbox{fill:var(--teal-soft);stroke:var(--teal);stroke-width:2}
+.vx rect.lbox.chg{fill:var(--orange-soft);stroke:var(--orange);stroke-width:2}
+.vx.onpath rect.lbox{fill:#E7F4EC;stroke:var(--ok)}
+#legend span.x{display:inline-block;padding:0 7px;border:1.5px solid var(--ink-3);border-radius:3px;color:var(--ink);font-weight:700;font-size:12.5px}
 .vx text.cnt{font:700 11.5px var(--sans);fill:#fff;text-anchor:middle;dominant-baseline:central}
 .vx circle.badge{fill:var(--ink);stroke:#fff;stroke-width:1.5}
 #legend{margin:0 0 6px;font-size:13.5px;color:var(--ink-2);text-align:center}
@@ -105,7 +113,9 @@ table.trace tr.now td{border-top:2px solid var(--orange);border-bottom:2px solid
   #goal{margin:0}
   .cols{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 26px;align-items:start}
   /* the graph takes what the window allows, so the buttons under it stay in view */
-  svg{max-height:calc(100vh - 235px);min-height:260px}
+  svg{max-height:calc(100vh - 322px);min-height:240px}
+  #exam{margin-top:6px;padding:5px 12px;font-size:14.5px}
+  #exam .ko{font-size:.86em;margin-top:0}
   #legend .ko{display:none}
   #actions{flex-wrap:nowrap;margin:6px 0}
   #actions button,#actions button.back{flex:1 1 0;min-height:52px}
@@ -139,7 +149,8 @@ table.trace tr.now td{border-top:2px solid var(--orange);border-bottom:2px solid
   <!-- two columns on a wide screen, one under the other on a phone -->
   <div class="cols">
     <div class="left">
-      <svg id="g" viewBox="-26 -12 482 320" role="img" aria-label="weighted graph with ten vertices"></svg>
+      <p id="exam"><b>Final exam question.</b> A question of this kind is on the final exam: write the length of a shortest path from <i>a</i> in the box next to <b>every vertex</b>. The path itself need not be drawn.<span class="ko" lang="ko"><b>기말시험 문제.</b> 이런 유형의 문제가 기말시험에 출제됩니다. <b>모든 정점</b> 옆의 칸에 <i>a</i>로부터의 최단 경로의 길이를 적으세요. 경로 자체는 그리지 않아도 됩니다.</span></p>
+      <svg id="g" viewBox="-36 -16 510 328" role="img" aria-label="weighted graph with ten vertices"></svg>
       <p id="legend"></p>
       <div id="actions"></div>
       <div id="prog"></div>
@@ -157,9 +168,9 @@ table.trace tr.now td{border-top:2px solid var(--orange);border-bottom:2px solid
 /* V: name -> [x, y, dx, dy]; (dx, dy) is where the label is written, from the centre */
 const R = 19;
 const V = {
-  a:[30,150,-R-15,0],   b:[115,40,0,-R-13],  c:[115,150,0,R+14],  d:[115,260,0,R+14],
-  e:[225,40,0,-R-13],   f:[225,150,-R-9,-R-4], g:[225,260,0,R+14],
-  h:[335,40,0,-R-13],   i:[335,260,0,R+14],  z:[410,150,R+15,0]
+  a:[30,150,-R-20,0],   b:[115,40,0,-R-16],  c:[115,150,0,R+16],  d:[115,260,0,R+16],
+  e:[225,40,0,-R-16],   f:[225,150,-R-14,-R-7], g:[225,260,0,R+16],
+  h:[335,40,0,-R-16],   i:[335,260,0,R+16],  z:[410,150,R+20,0]
 };
 const NAMES = Object.keys(V), START = "a", END = "z";
 /* The first problem. Shortest distances from a:
@@ -254,8 +265,12 @@ function drawGraph(){
     if (nx) s += `<circle class="ring" r="${R + 6}" cx="${x}" cy="${y}"/>`;
     s += `<circle class="body" r="${R}" cx="${x}" cy="${y}"/>`;
     s += `<text class="nm" x="${x}" y="${y}">${v}</text>`;
-    s += `<text class="lab${f.lab[v] === INF ? " inf" : ""}${f.changed.includes(v) ? " chg" : ""}" x="${x + dx}" y="${y + dy}">${f.lab[v] === INF ? "∞" : f.lab[v]}</text>`;
-    if (inS) s += `<circle class="badge" r="9" cx="${x + 15}" cy="${y + 15}"/><text class="cnt" x="${x + 15}" y="${y + 15}">${n}</text>`;
+    const chg = f.changed.includes(v);
+    s += `<rect class="lbox${chg ? " chg" : ""}" x="${x + dx - 16}" y="${y + dy - 11}" width="32" height="22" rx="3"/>`;
+    s += `<text class="lab${f.lab[v] === INF ? " inf" : ""}${chg ? " chg" : ""}" x="${x + dx}" y="${y + dy}">${f.lab[v] === INF ? "∞" : f.lab[v]}</text>`;
+    /* the step badge sits on the side away from the box */
+    const bx = x + (dx > 0 ? -15 : 15), by = y + (dy > 0 ? -15 : 15);
+    if (inS) s += `<circle class="badge" r="9" cx="${bx}" cy="${by}"/><text class="cnt" x="${bx}" y="${by}">${n}</text>`;
     s += `</g>`;
   }
   document.getElementById("g").innerHTML = s;
@@ -321,7 +336,7 @@ function render(){
     `<h2>Find L(${it("z")}): the length of a shortest path from ${it("a")} to ${it("z")}.` +
     ko(`L(${it("z")}) 구하기: ${it("a")}에서 ${it("z")}까지 최단 경로의 길이`) + `</h2>`;
   document.getElementById("legend").innerHTML =
-    `<span class="t">shaded</span> in S (final) &nbsp; <span class="b">3</span> step in which it entered S &nbsp; <span class="o">orange</span> this step &nbsp; <span class="o">dashed ring</span> click next` +
+    `<span class="x">4</span> the box holds L(${it("v")}) &nbsp; <span class="t">shaded</span> in S (final) &nbsp; <span class="b">3</span> step in which it entered S &nbsp; <span class="o">orange</span> this step &nbsp; <span class="o">dashed ring</span> click next` +
     ko("색칠: S에 속한 정점 (확정) · 검은 숫자: S에 들어간 단계 · 주황색: 이번 단계 · 점선: 다음에 누를 정점");
   document.getElementById("actions").innerHTML =
     `<button id="back" class="back"${k === 0 ? " disabled" : ""}>&larr; Back${ko("이전")}</button>` +

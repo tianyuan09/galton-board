@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shortest Path Explorer</title>
 <!-- Discrete Structures, Lecture 18 (Rosen 8e S10.6): played BEFORE Dijkstra's algorithm is shown.
-     Level 1: all weights visible; a graph on which "cheapest edge first" loses.
-     Level 2: a weight is visible only while you stand on one of its endpoints;
-              every arrival at a vertex is counted.
+     The game: all weights visible; a graph on which "cheapest edge first" loses.
+     (Level 2, with hidden weights and counted visits, was dropped on 2026-12-07.
+      Its graph is kept as LEVELS[1] because the replay runs on it.)
      Add #dijkstra to the address for the step-by-step replay (projector).
      One file, no libraries, no network calls. selfTest() in the console checks the answer keys. -->
 <style>
@@ -287,14 +287,14 @@ function render(){
   /* tabs */
   document.getElementById("tabs").innerHTML = mode === "replay"
     ? `<button data-go="play">Back to the game · 게임으로</button>`
-    : LEVELS.map((x, i) => `<button data-lv="${i}" class="${i === li ? "on" : ""}">${x.name} · ${i + 1}단계</button>`).join("");
+    : "";
   document.getElementById("title").innerHTML = mode === "replay"
     ? "Dijkstra's Algorithm: Replay" + ko("다익스트라 알고리즘: 다시 보기")
     : "Shortest Path Explorer" + ko("최단 경로 탐험");
   /* goal */
   document.getElementById("goal").innerHTML = mode === "replay"
-    ? "The Level 2 graph again. Each step moves the vertex with the <b>smallest label</b> into S, then updates its neighbours." +
-      ko("2단계의 그래프입니다. 매 단계마다 <b>라벨이 가장 작은</b> 정점을 S에 넣고, 그 이웃 정점들의 라벨을 갱신합니다.")
+    ? "A larger graph. Each step moves the vertex with the <b>smallest label</b> into S, then updates its neighbours." +
+      ko("더 큰 그래프입니다. 매 단계마다 <b>라벨이 가장 작은</b> 정점을 S에 넣고, 그 이웃 정점들의 라벨을 갱신합니다.")
     : L.fog
       ? "<h2>Now the lengths are hidden." + ko("이제 간선의 길이가 가려져 있습니다.") + "</h2><ol>" +
         "<li>You see only the edges at the <b>orange</b> vertex." +
@@ -388,8 +388,8 @@ function renderResult(){
   if (!L.fog){
     r.innerHTML = `<div class="box"><div class="big">Correct, in ${checks} check${checks === 1 ? "" : "s"}.${ko(`정답입니다 (확인 ${checks}번).`)}</div>` +
       `The shortest path from <i>a</i> to <i>z</i> has length ${L.key.z}. ` +
-      `<span class="q">Does "always take the cheapest edge" find it? Does "use the fewest edges"?</span><br>Now try Level 2.` +
-      ko(`<i>a</i>에서 <i>z</i>까지 최단 경로의 길이는 ${L.key.z}입니다. "항상 가장 짧은 간선을 고르기"로 이 경로를 찾을 수 있을까요? "간선을 가장 적게 쓰기"로는요? 이제 2단계를 해 보세요.`) + `</div>`;
+      `<span class="q">Does "always take the cheapest edge" find it? Does "use the fewest edges"?</span>` +
+      ko(`<i>a</i>에서 <i>z</i>까지 최단 경로의 길이는 ${L.key.z}입니다. "항상 가장 짧은 간선을 고르기"로 이 경로를 찾을 수 있을까요? "간선을 가장 적게 쓰기"로는요?`) + `</div>`;
   } else {
     const n = Object.keys(L.V).length;
     const most = Object.keys(L.V).sort((p, q) => visits[q] - visits[p])[0];
